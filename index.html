@@ -3,26 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>San Diego Radio</title>
+<title>Dave's Radio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a car-stereo faceplate on a coast drive, warm and quick to use
    IDEA: an FM tuner dial — the stations sit where they live on 88–108
    PICTURE: the lit dial strip with a sliding needle and a big frequency readout
-   COLOUR and TYPE: Pacific teal ground, sand ink, coral needle; Archivo Black readout + Archivo
+   COLOUR and TYPE: Padres brown ground, cream ink, gold needle and buttons; Archivo Black readout + Archivo
    LAYOUT: title, dial + readout + Listen button, then the full station list */
 :root{color-scheme:light dark;
-  --bg:light-dark(#f4ece0,#0b2a30);--panel:light-dark(#0e3b43,#071d22);--ink:light-dark(#11292d,#f4ece0);
-  --sand:#f4ece0;--muted:light-dark(#4d6468,#9fb7b9);--coral:#ff5a3c;--line:light-dark(#d9cdb9,#1d4249);--card:light-dark(#fffaf2,#0f343b)}
+  --bg:light-dark(#f6efe1,#1a130e);--panel:light-dark(#2f241d,#120d09);--ink:light-dark(#2f241d,#f5ead6);
+  --sand:#f5ead6;--muted:light-dark(#6e5c4b,#bca88e);--coral:#ffc425;--hot:light-dark(#8a5a00,#ffc425);--line:light-dark(#e2d4b8,#3a2c21);--card:light-dark(#fffaf0,#261c15)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:720px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+.top{background:#2f241d;border-bottom:4px solid #ffc425}.top .in{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 16px}
+.top h1{color:#ffc425;margin:0}.top .sub{color:#f5ead6c0;margin:4px 0 0}
 h1{font:400 clamp(30px,8vw,44px)/1.05 "Archivo Black",sans-serif;margin:4px 0 4px;text-wrap:balance}
 .sub{color:var(--muted);margin:0 0 18px}
 .face{background:var(--panel);color:var(--sand);border-radius:22px;padding:18px 16px 18px;box-shadow:0 14px 30px -14px #0009,inset 0 1px 0 #ffffff1a}
-.dial{position:relative;height:92px;border-radius:12px;background:linear-gradient(#103f47,#0a2c32);overflow:hidden;box-shadow:inset 0 2px 8px #0008}
+.dial{position:relative;height:92px;border-radius:12px;background:linear-gradient(#3d2e23,#241a13);overflow:hidden;box-shadow:inset 0 2px 8px #0008}
 .ticks{position:absolute;left:4%;right:4%;top:0;height:22px;background:repeating-linear-gradient(90deg,#f4ece066 0 1px,transparent 1px 5%) ,repeating-linear-gradient(90deg,#f4ece022 0 1px,transparent 1px 1%)}
 .nums{position:absolute;left:4%;right:4%;top:22px;height:16px;font-size:11px;color:#f4ece0aa}
 .nums span{position:absolute;transform:translateX(-50%)}
@@ -30,7 +32,7 @@ h1{font:400 clamp(30px,8vw,44px)/1.05 "Archivo Black",sans-serif;margin:4px 0 4p
 .mk{position:absolute;transform:translateX(-50%);top:0;width:30px;height:40px;border:0;background:none;padding:0;cursor:pointer}
 .mk::after{content:"";position:absolute;left:50%;top:6px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#f4ece0;opacity:.55;box-shadow:0 0 0 3px #f4ece022}
 .mk.on::after{background:var(--coral);opacity:1;box-shadow:0 0 12px var(--coral)}
-.mk.fav::before{content:"★";position:absolute;left:0;right:0;top:20px;font-size:11px;color:#ffcf6b;text-align:center}
+.mk.fav::before{content:"★";position:absolute;left:0;right:0;top:20px;font-size:11px;color:#ffc425;text-align:center}
 .needle{transition:left .45s cubic-bezier(.3,.9,.3,1),opacity .2s;position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--coral);box-shadow:0 0 14px var(--coral);transition:left .45s cubic-bezier(.3,.9,.3,1)}
 @media(prefers-reduced-motion:reduce){.needle{transition:none}}
 .read{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:end;margin-top:16px}
@@ -40,11 +42,11 @@ h1{font:400 clamp(30px,8vw,44px)/1.05 "Archivo Black",sans-serif;margin:4px 0 4p
 .meta{color:#f4ece0b0;font-size:14px}
 .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:999px;font:700 17px Archivo,sans-serif;text-decoration:none;border:0;cursor:pointer}
-.play{background:var(--coral);color:#fff;flex:1 1 200px;box-shadow:0 8px 18px -8px var(--coral)}
+.play{background:var(--coral);color:#2f241d;flex:1 1 200px;box-shadow:0 8px 18px -8px var(--coral)}
 .play svg{width:20px;height:20px}
 .ghost{background:#f4ece01a;color:var(--sand);min-width:52px;padding:0 16px}
-.ghost[aria-pressed=true]{color:#ffcf6b}
-.btn:focus-visible,.row:focus-visible,.mk:focus-visible{outline:3px solid #ffcf6b;outline-offset:2px}
+.ghost[aria-pressed=true]{color:#ffc425}
+.btn:focus-visible,.row:focus-visible,.mk:focus-visible{outline:3px solid #ffc425;outline-offset:2px}
 .note{font-size:13px;color:#f4ece0a0;margin:12px 2px 0}
 h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:30px 0 10px}
 .list{display:grid;gap:8px}
@@ -53,15 +55,18 @@ h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:30px 0 10px}
 .row b{font:400 20px "Archivo Black",sans-serif;white-space:nowrap}
 .row .t{font-weight:700;line-height:1.2}
 .row .g{color:var(--muted);font-size:14px}
-.row .s{font-size:18px;color:#e0a92e}
+.row .s{font-size:18px;color:var(--hot)}
+.face{border-top:3px solid #ffc425}
 .foot{color:var(--muted);font-size:13px;margin-top:26px}
 .foot a{color:inherit}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>San Diego Radio</h1>
+<header class="top"><div class="in">
+  <h1>Dave's Radio</h1>
   <p class="sub">Tap any station to play it. Star your favorites to pin them.</p>
+</div></header>
+<div class="wrap">
 
   <section class="face" aria-label="Tuner">
     <div class="dial" id="dial">
@@ -164,7 +169,7 @@ $('nums').innerHTML=[88,92,96,100,104,108].map(n=>`<span style="left:${pos(n)}">
 
 function row(x){
   const on=x.id===playingId, st=on?status:'';
-  const badge=st==='playing'?'<span style="color:var(--coral)">● Live</span>':st==='loading'?'<span style="color:var(--muted)">…</span>':st==='error'?'<span style="color:var(--coral)">!</span>':'';
+  const badge=st==='playing'?'<span style="color:var(--hot)">● Live</span>':st==='loading'?'<span style="color:var(--muted)">…</span>':st==='error'?'<span style="color:var(--hot)">!</span>':'';
   return `<button class="row${x.id===cur?' on':''}" data-id="${esc(x.id)}">
     <b>${fq(x)}<small style="font:600 11px Archivo,sans-serif;margin-left:3px;color:var(--muted)">${x.b||''}</small></b><span><span class="t">${esc(x.n)}</span><br><span class="g">${esc(x.c?x.c+' · '+x.g:x.g)}</span></span><span class="s">${badge} ${favs.has(x.id)?'★':''}</span></button>`;
 }

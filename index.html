@@ -31,7 +31,7 @@ h1{font:400 clamp(30px,8vw,44px)/1.05 "Archivo Black",sans-serif;margin:4px 0 4p
 .mk::after{content:"";position:absolute;left:50%;top:6px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#f4ece0;opacity:.55;box-shadow:0 0 0 3px #f4ece022}
 .mk.on::after{background:var(--coral);opacity:1;box-shadow:0 0 12px var(--coral)}
 .mk.fav::before{content:"★";position:absolute;left:0;right:0;top:20px;font-size:11px;color:#ffcf6b;text-align:center}
-.needle{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--coral);box-shadow:0 0 14px var(--coral);transition:left .45s cubic-bezier(.3,.9,.3,1)}
+.needle{transition:left .45s cubic-bezier(.3,.9,.3,1),opacity .2s;position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--coral);box-shadow:0 0 14px var(--coral);transition:left .45s cubic-bezier(.3,.9,.3,1)}
 @media(prefers-reduced-motion:reduce){.needle{transition:none}}
 .read{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:end;margin-top:16px}
 .freq{font:400 clamp(44px,15vw,72px)/.95 "Archivo Black",sans-serif;letter-spacing:-.02em;white-space:nowrap}
@@ -61,7 +61,7 @@ h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:30px 0 10px}
 <body>
 <div class="wrap">
   <h1>San Diego Radio</h1>
-  <p class="sub">Tap a station, then Play. Star your favorites to pin them.</p>
+  <p class="sub">Tap any station to play it. Star your favorites to pin them.</p>
 
   <section class="face" aria-label="Tuner">
     <div class="dial" id="dial">
@@ -88,39 +88,65 @@ h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:30px 0 10px}
     <p class="note" id="note">Opens the station's live player in your browser — press play there.</p>
   </section>
 
-  <h2>All stations</h2>
-  <div class="list" id="list"></div>
+  <h2>San Diego</h2>
+  <div class="list" id="list-sd"></div>
+  <h2>Around the country</h2>
+  <p class="sub" style="margin:-4px 0 10px">Shuffled each time you open the page.</p>
+  <div class="list" id="list-us"></div>
 
-  <p class="foot">Streams come from each station's broadcaster and can change. If one won't start, use its Site button.</p>
+  <p class="foot">Tap any station to play it; tap it again to stop. Streams come from each broadcaster and can change. If one won't start, use its Site button.</p>
 </div>
 
 <script>
 {
-// a = direct audio stream (plays right here); w = station site (fallback)
-const STW = m => `https://playerservices.streamtheworld.com/api/livestream-redirect/${m}.aac`;
-const AUD = c => `https://live.amperwave.net/manifest/audacy-${c}fmaac-imc`;
-const S = [
+// a = direct audio stream (plays right here); w = station site
+const STW = m => `https://playerservices.streamtheworld.com/api/livestream-redirect/${m}`;
+const AUD = c => `https://live.amperwave.net/direct/audacy-${c}-imc`;
+const SD = [
   {id:'ksds',f:88.3,n:'Jazz 88.3',g:'Jazz & blues · KSDS',a:'https://ksds-ice.streamguys1.com/ksds.mp3',w:'https://www.jazz88.org/'},
   {id:'kpbs',f:89.5,n:'KPBS',g:'NPR news & talk',a:'https://kpbs.streamguys1.com/kpbs-aac',w:'https://www.kpbs.org/'},
   {id:'kpbsc',f:89.5,hd:'HD2',n:'Classical San Diego',g:'Classical · KPBS HD2',a:'https://kpbs-classical.streamguys1.com/kpbs-classical',w:'https://www.kpbs.org/'},
-  {id:'z90',f:90.3,n:'Z90',g:'Hip-hop & hits · XHITZ',a:null,w:'https://www.z90.com/listen'},
-  {id:'91x',f:91.1,n:'91X',g:'Alternative · XETRA',a:STW('XTRAFMAAC'),w:'https://www.91x.com/listen'},
-  {id:'magic',f:92.5,n:'Magic 92.5',g:'Old school & R&B · XHRM',a:null,w:'https://www.magic925.com/listen'},
-  {id:'kyxy',f:96.5,n:'KyXy 96.5',g:'Adult contemporary',a:AUD('kyxy'),w:'https://www.audacy.com/kyxy'},
-  {id:'kson',f:97.3,n:'KSON',g:'Country',a:AUD('kson'),w:'https://www.audacy.com/kson'},
-  {id:'sunny',f:98.1,n:'Sunny 98.1',g:'Soft hits · KXSN',a:AUD('kxsn'),w:'https://www.audacy.com/sunny981'},
-  {id:'frontera',f:100.7,n:'Frontera 100.7',g:'Regional Mexican · KFBG',a:null,w:'https://www.fronterafm.com/'},
+  {id:'91x',f:91.1,n:'91X',g:'Alternative · XETRA',a:STW('XTRAFMAAC.aac'),w:'https://www.91x.com/'},
+  {id:'kyxy',f:96.5,n:'KyXy 96.5',g:'Adult contemporary',a:AUD('kyxyfmaac'),w:'https://www.audacy.com/kyxy'},
+  {id:'kson',f:97.3,n:'KSON',g:'Country',a:AUD('ksonfmaac'),w:'https://www.audacy.com/kson'},
+  {id:'sunny',f:98.1,n:'Sunny 98.1',g:'Soft hits · KXSN',a:AUD('kxsnfmaac'),w:'https://www.audacy.com/sunny981'},
 ];
+const US0 = [
+  {id:'kroq',f:106.7,n:'KROQ',c:'Los Angeles',g:'Alternative rock',a:STW('KROQFMAAC.aac'),w:'https://www.audacy.com/kroq'},
+  {id:'hot97',f:97.1,n:'Hot 97',c:'New York',g:'Hip-hop & R&B · WQHT',a:STW('WQHTFMAAC_SC'),w:'https://www.hot97.com/'},
+  {id:'power106',f:105.9,n:'Power 106',c:'Los Angeles',g:'Hip-hop & R&B · KPWR',a:STW('KPWRAAC_SC'),w:'https://www.power106.com/'},
+  {id:'klos',f:95.5,n:'95.5 KLOS',c:'Los Angeles',g:'Rock',a:STW('KLOSFMAAC_SC'),w:'https://www.955klos.com/'},
+  {id:'kshe',f:94.7,n:'KSHE 95',c:'St. Louis',g:'Classic rock',a:STW('KSHEFM_SC'),w:'https://www.kshe95.com/'},
+  {id:'krth',f:101.1,n:'K-Earth 101',c:'Los Angeles',g:'Classic hits · KRTH',a:AUD('krthfmaac'),w:'https://www.audacy.com/kearth101'},
+  {id:'kexp',f:90.3,n:'KEXP',c:'Seattle',g:'Indie & eclectic',a:'https://kexp-mp3-128.streamguys1.com/kexp128.mp3',w:'https://www.kexp.org/'},
+  {id:'kcrw',f:89.9,n:'KCRW',c:'Santa Monica',g:'NPR & eclectic music',a:'https://kcrw.streamguys1.com/kcrw_192k_mp3_on_air',w:'https://www.kcrw.com/'},
+  {id:'wwoz',f:90.7,n:'WWOZ',c:'New Orleans',g:'Jazz, blues & New Orleans',a:'https://wwoz-sc.streamguys1.com/wwoz-hi.mp3',w:'https://www.wwoz.org/'},
+  {id:'wbgo',f:88.3,n:'WBGO',c:'Newark',g:'Jazz',a:'https://wbgo.streamguys1.com/wbgo128',w:'https://www.wbgo.org/'},
+  {id:'wqxr',f:105.9,n:'WQXR',c:'New York',g:'Classical',a:'https://stream.wqxr.org/wqxr',w:'https://www.wqxr.org/'},
+  {id:'king',f:98.1,n:'Classical KING',c:'Seattle',g:'Classical',a:'https://classicalking.streamguys1.com/king-fm-mp3',w:'https://www.king.org/'},
+  {id:'wnyc',f:93.9,n:'WNYC',c:'New York',g:'NPR news & talk',a:'https://fm939.wnyc.org/wnycfm',w:'https://www.wnyc.org/'},
+  {id:'kqed',f:88.5,n:'KQED',c:'San Francisco',g:'NPR news & talk',a:'https://streams.kqed.org/kqedradio',w:'https://www.kqed.org/'},
+  {id:'knx',f:1070,b:'AM',n:'KNX News',c:'Los Angeles',g:'All news',a:'https://live.amperwave.net/manifest/audacy-knxamaac-imc',w:'https://www.audacy.com/knx'},
+  {id:'kabc',f:790,b:'AM',n:'TalkRadio 790 KABC',c:'Los Angeles',g:'Talk',a:STW('KABCAMAAC_SC'),w:'https://www.kabc.com/'},
+  {id:'ktht',f:97.1,n:'Country Legends 97.1',c:'Houston',g:'Classic country · KTHT',a:'https://ad-oom-cmg.streamguys1.com/hou971/hou971-sgplayer-aac',w:'https://www.countrylegends971.com/'},
+  {id:'ksca',f:101.9,n:'La 101.9',c:'Los Angeles',g:'Regional Mexican · KSCA',a:'https://live.amperwave.net/direct/univision-kscafmaac-imc2',w:'https://www.univision.com/'},
+  {id:'kwkw',f:1330,b:'AM',n:'Tu Liga Radio 1330',c:'Los Angeles',g:'Spanish sports · KWKW',a:STW('KWKWAMAAC_SC'),w:'https://www.tuligaradio.com/'},
+  {id:'wfmu',f:91.1,n:'WFMU',c:'Jersey City',g:'Freeform',a:'https://stream0.wfmu.org/freeform-128k',w:'https://www.wfmu.org/'},
+];
+// shuffle the national list on every load
+const US=[...US0]; for(let i=US.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[US[i],US[j]]=[US[j],US[i]]}
+const ALL=[...SD,...US], find=id=>ALL.find(x=>x.id===id);
+const fq=x=>x.b==='AM'?String(x.f):x.f.toFixed(1);
+
 const audio = new Audio(); audio.preload='none';
 let playingId=null, status='idle'; // idle | loading | playing | error
 const ICO={play:'<path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'};
 function stop(){audio.pause();audio.removeAttribute('src');audio.load();playingId=null;status='idle'}
 function start(s){
-  stop(); if(!s.a){window.open(s.w,'_blank');return}
-  playingId=s.id; status='loading'; render();
+  stop(); playingId=s.id; status='loading'; render();
   audio.src=s.a; audio.play().catch(()=>{if(playingId===s.id){status='error';render()}});
-  if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:s.f.toFixed(1)+' FM · San Diego'});
-    navigator.mediaSession.setActionHandler('pause',()=>{stop();render()});navigator.mediaSession.setActionHandler('stop',()=>{stop();render()})}
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:`${fq(s)} ${s.b||'FM'} · ${s.c||'San Diego'}`});
+    navigator.mediaSession.setActionHandler('pause',()=>{stop();render()});navigator.mediaSession.setActionHandler('stop',()=>{stop();render()})}catch(e){}}
 }
 audio.addEventListener('playing',()=>{if(playingId){status='playing';render()}});
 audio.addEventListener('waiting',()=>{if(playingId){status='loading';render()}});
@@ -130,46 +156,52 @@ const $ = id => document.getElementById(id);
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let favs = new Set(store.get('sdr-favs',['91x']));
 let cur = store.get('sdr-cur','91x');
-if(!S.find(s=>s.id===cur)) cur='91x';
+if(!find(cur)) cur='91x';
 const pos = f => ((f-88)/20*100).toFixed(2)+'%';
 const esc = t => String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 $('nums').innerHTML=[88,92,96,100,104,108].map(n=>`<span style="left:${pos(n)}">${n}</span>`).join('');
 
+function row(x){
+  const on=x.id===playingId, st=on?status:'';
+  const badge=st==='playing'?'<span style="color:var(--coral)">● Live</span>':st==='loading'?'<span style="color:var(--muted)">…</span>':st==='error'?'<span style="color:var(--coral)">!</span>':'';
+  return `<button class="row${x.id===cur?' on':''}" data-id="${esc(x.id)}">
+    <b>${fq(x)}<small style="font:600 11px Archivo,sans-serif;margin-left:3px;color:var(--muted)">${x.b||''}</small></b><span><span class="t">${esc(x.n)}</span><br><span class="g">${esc(x.c?x.c+' · '+x.g:x.g)}</span></span><span class="s">${badge} ${favs.has(x.id)?'★':''}</span></button>`;
+}
 function render(){
-  const s=S.find(x=>x.id===cur);
-  // dial markers: one per distinct frequency (HD2 shares its parent's spot)
+  const s=find(cur), local=!s.c;
   const seen=new Set();
-  $('marks').innerHTML=S.filter(x=>!seen.has(x.f)&&seen.add(x.f)).map(x=>
-    `<button class="mk${x.f===s.f?' on':''}${S.some(y=>y.f===x.f&&favs.has(y.id))?' fav':''}" style="left:${pos(x.f)}" data-id="${esc(x.id)}" aria-label="${esc(x.n)} ${x.f}"></button>`).join('');
-  const d=$('dial').clientWidth, inner=d*.92, left=d*.04+inner*((s.f-88)/20);
-  $('needle').style.left=left+'px';
-  $('freq').innerHTML=`${s.f.toFixed(1)}<small>${s.hd||'FM'}</small>`;
-  $('name').textContent=s.n; $('meta').textContent=s.g;
+  $('marks').innerHTML=SD.filter(x=>!seen.has(x.f)&&seen.add(x.f)).map(x=>
+    `<button class="mk${local&&x.f===s.f?' on':''}${SD.some(y=>y.f===x.f&&favs.has(y.id))?' fav':''}" style="left:${pos(x.f)}" data-id="${esc(x.id)}" aria-label="${esc(x.n)} ${x.f}"></button>`).join('');
+  const nd=$('needle');
+  if(local){const d=$('dial').clientWidth;nd.style.opacity=1;nd.style.left=(d*.04+d*.92*((s.f-88)/20))+'px'}else nd.style.opacity=0;
+  $('freq').innerHTML=`${fq(s)}<small>${s.hd||s.b||'FM'}</small>`;
+  $('name').textContent=s.n; $('meta').textContent=s.c?`${s.c} · ${s.g}`:s.g;
   const mine=playingId===s.id;
   $('ico').innerHTML=mine&&status!=='error'?ICO.stop:ICO.play;
-  $('playtxt').textContent=!s.a?'Listen on station site':mine?({loading:'Connecting…',playing:'Stop',error:'Try again'}[status]):'Play';
-  const other=playingId&&!mine?S.find(x=>x.id===playingId):null;
-  $('note').textContent=!s.a?"This station only streams from its own site — this opens it."
-    :mine&&status==='error'?"Couldn't start this stream. Try again, or use the Site button for the station's own player."
+  $('playtxt').textContent=mine?({loading:'Connecting…',playing:'Stop',error:'Try again'}[status]):'Play';
+  const other=playingId&&!mine?find(playingId):null;
+  $('note').textContent=mine&&status==='error'?"Couldn't start this stream. Try again, or use the Site button for the station's own player."
     :mine&&status==='playing'?"Live now. Keeps playing with your screen locked."
-    :other?`Now playing: ${other.n}. Tap Play to switch.`:"Tap Play to listen right here.";
-  const site=$('site'); site.style.display=s.a?'':'none'; site.href=s.w;
+    :other?`Now playing: ${other.n}. Tap Play to switch.`:"Tap Play, or tap any station below.";
+  $('site').href=s.w;
   const fav=$('fav'); fav.setAttribute('aria-pressed',favs.has(s.id)); fav.textContent=favs.has(s.id)?'★':'☆';
-  const ordered=[...S].sort((a,b)=>(favs.has(b.id)-favs.has(a.id))||a.f-b.f);
-  $('list').innerHTML=ordered.map(x=>`<button class="row${x.id===cur?' on':''}" data-id="${esc(x.id)}">
-    <b>${x.f.toFixed(1)}</b><span><span class="t">${esc(x.n)}</span><br><span class="g">${esc(x.g)}</span></span><span class="s">${x.id===playingId&&status==='playing'?'<span style="color:var(--coral)">●</span> ':''}${favs.has(x.id)?'★':''}</span></button>`).join('');
+  const sd=[...SD].sort((a,b)=>(favs.has(b.id)-favs.has(a.id))||a.f-b.f);
+  const us=[...US].sort((a,b)=>favs.has(b.id)-favs.has(a.id));
+  $('list-sd').innerHTML=sd.map(row).join('');
+  $('list-us').innerHTML=us.map(row).join('');
 }
 function pick(id){cur=id;store.set('sdr-cur',cur);render()}
+function toggle(id){const s=find(id);cur=id;store.set('sdr-cur',cur);
+  if(playingId===id&&status!=='error'){stop();render()}else start(s)}
 $('marks').addEventListener('click',e=>{const b=e.target.closest('.mk');if(!b)return;
-  const same=S.filter(x=>x.f===S.find(y=>y.id===b.dataset.id).f);
+  const f=find(b.dataset.id).f, same=SD.filter(x=>x.f===f);
   const i=same.findIndex(x=>x.id===cur); pick(same[(i+1)%same.length].id)});
-$('list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b){pick(b.dataset.id);window.scrollTo({top:0,behavior:'smooth'})}});
-$('play').addEventListener('click',()=>{const s=S.find(x=>x.id===cur);
-  if(playingId===s.id&&status!=='error'){stop();render()}else{start(s);render()}});
+for(const id of ['list-sd','list-us'])$(id).addEventListener('click',e=>{const b=e.target.closest('.row');if(b)toggle(b.dataset.id)});
+$('play').addEventListener('click',()=>toggle(cur));
 $('fav').addEventListener('click',()=>{favs.has(cur)?favs.delete(cur):favs.add(cur);store.set('sdr-favs',[...favs]);render()});
-document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;const i=S.findIndex(x=>x.id===cur);
-  if(e.key==='ArrowRight')pick(S[(i+1)%S.length].id); if(e.key==='ArrowLeft')pick(S[(i-1+S.length)%S.length].id)});
+document.addEventListener('keydown',e=>{const i=ALL.findIndex(x=>x.id===cur);
+  if(e.key==='ArrowRight')pick(ALL[(i+1)%ALL.length].id); if(e.key==='ArrowLeft')pick(ALL[(i-1+ALL.length)%ALL.length].id)});
 const ro=new ResizeObserver(render); ro.observe($('dial'));
 render();
 }

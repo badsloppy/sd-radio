@@ -253,14 +253,23 @@ document.addEventListener('keydown',e=>{const i=ALL.findIndex(x=>x.id===cur);
 // ---- stream tester ----
 const SRCNAME=u=>u.includes('amperwave')?'Audacy':u.includes('streamtheworld')?(u.endsWith('.mp3')?'StreamTheWorld mp3':'StreamTheWorld'):u.includes('streamguys')?'StreamGuys':'iHeart';
 let res=store0('sdr-res',{}), stopReq=false;
+let TA=null;
+function unlockTest(){ // one shared element, started inside the tap so the browser allows it
+  if(!TA){TA=new Audio();TA.preload='none'}
+  TA.muted=true;
+  TA.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  return TA.play().catch(()=>{});
+}
 function testOne(url){return new Promise(r=>{
-  const a=new Audio();a.preload='none';a.muted=true;let t0=performance.now(),done=false,t=null,stalls=0,tp,tm;
-  const fin=o=>{if(done)return;done=true;clearTimeout(tp);clearTimeout(tm);try{a.pause();a.removeAttribute('src');a.load()}catch(e){}r(o)};
-  a.addEventListener('playing',()=>{if(t===null){t=(performance.now()-t0)/1000;tp=setTimeout(()=>fin({ok:stalls<2,t:+t.toFixed(1),stalls}),7000)}});
-  a.addEventListener('waiting',()=>{if(t!==null)stalls++});
-  a.addEventListener('error',()=>fin({ok:false,why:'error'}));
-  tm=setTimeout(()=>fin({ok:false,why:'no start'}),14000);
-  a.src=url;a.play().catch(()=>fin({ok:false,why:'blocked'}));
+  const a=TA;a.muted=true;let t0=performance.now(),done=false,t=null,stalls=0,tp,tm;
+  const on=(ev,f)=>{a.addEventListener(ev,f);offs.push(()=>a.removeEventListener(ev,f))},offs=[];
+  const fin=o=>{if(done)return;done=true;clearTimeout(tp);clearTimeout(tm);offs.forEach(f=>f());try{a.pause();a.removeAttribute('src');a.load()}catch(e){}r(o)};
+  on('playing',()=>{if(t===null){t=(performance.now()-t0)/1000;tp=setTimeout(()=>fin({ok:stalls<2,t:+t.toFixed(1),stalls}),7000)}});
+  on('waiting',()=>{if(t!==null)stalls++});
+  on('error',()=>fin({ok:false,why:'cannot load ('+(a.error?a.error.code:'?')+')'}));
+  tm=setTimeout(()=>fin({ok:false,why:'no start in 14s'}),14000);
+  a.src=url;
+  a.play().catch(e=>{ if(e&&e.name==='AbortError')return; fin({ok:false,why:(e&&e.name)||'rejected'}) });
 })}
 function tview(){
   $('tlist').innerHTML=ALL.map(x=>`<div class="tst"><b>${esc(x.n)} <span style="font-weight:400;color:var(--muted)">${fq(x)}</span></b>`+
@@ -270,7 +279,7 @@ function tview(){
      <button data-a="play">▶</button><button data-a="good" class="${v==='good'?'sel':''}">✓</button><button data-a="bad" class="${v==='bad'?'sel':''}">✗</button></div>`}).join('')+`</div>`).join('');
 }
 async function runAll(){
-  stopReq=false;$('runall').disabled=true;$('stoptest').disabled=false;stop();render();
+  stopReq=false;await unlockTest();res={};save0('sdr-res',res);$('runall').disabled=true;$('stoptest').disabled=false;stop();render();
   const jobs=[];for(const x of ALL)x.srcs.forEach((u,i)=>jobs.push([x,u,i]));
   let n=0;
   for(const [x,u,i] of jobs){ if(stopReq)break; n++;

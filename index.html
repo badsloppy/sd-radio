@@ -61,6 +61,15 @@ h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:30px 0 10px}
 .row .g{color:var(--muted);font-size:14px}
 .row .s{font-size:18px;color:var(--hot)}
 .face{border-top:3px solid #ffc425}
+.tbtn{font:700 14px Archivo,sans-serif;background:var(--coral);color:#2f241d;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+.tbtn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#test{display:none;margin-top:18px}#test.open{display:block}
+.tst{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.tst b{display:block;margin-bottom:4px}
+.cd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}
+.cd .r{flex:1 1 90px;color:var(--muted)}.cd .r.ok{color:var(--ink);font-weight:700}.cd .r.no{color:var(--hot)}
+.cd button{font:700 13px Archivo,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 9px;cursor:pointer}
+.cd button.sel{background:var(--coral);color:#2f241d;border-color:var(--coral)}
 .foot{color:var(--muted);font-size:13px;margin-top:26px}
 .foot a{color:inherit}
 </style>
@@ -103,6 +112,14 @@ h2{font:400 22px/1.1 "Archivo Black",sans-serif;margin:30px 0 10px}
   <p class="sub" style="margin:-4px 0 10px">Shuffled each time you open the page.</p>
   <div class="list" id="list-us"></div>
 
+  <p style="margin-top:22px"><button class="tbtn alt" id="tgl">Test streams</button></p>
+  <div id="test">
+    <p class="sub" style="margin:0 0 10px">Runs silently: tries each station's sources and reports which ones start and stay up. Then tap ▶ on a source to listen. Mark ✓ if music comes on right away, or ✗ if a commercial plays first. A ✓ makes the app use that source for that station.</p>
+    <p><button class="tbtn" id="runall">Run test</button> <button class="tbtn alt" id="stoptest" disabled>Stop</button> <button class="tbtn alt" id="copyres">Copy results</button></p>
+    <p class="sub" id="tprog" style="margin:6px 0"></p>
+    <div id="tlist"></div>
+  </div>
+
   <p class="foot">Tap any station to play it; tap it again to stop. Streams come from each broadcaster and can change. If one won't start, use its Site button.</p>
 </div>
 
@@ -143,6 +160,20 @@ const US0 = [
   {id:'magic1067',f:106.7,n:'Magic 106.7',c:'Boston',g:'Soft hits · WMJX',a:AUD('wmjxfmaac'),w:'https://www.audacy.com/magic1067'},
   {id:'98rock',f:97.9,n:'98 Rock',c:'Baltimore',g:'Rock · WIYY',a:AUD('wiyyfmaac'),w:'https://www.audacy.com/98online'},
 ];
+// backup sources for each station (the tester checks which ones really work)
+const mp3=m=>m.replace(/AAC/,'').replace(/_SC$/,'').replace(/\.aac$/,'')+'.mp3';
+function alts(x){
+  const a=x.a,o=[];
+  if(a.includes('streamtheworld')){const m=a.split('/').pop();
+    o.push(STW(m.endsWith('.aac')?m.slice(0,-4)+'_SC':m.endsWith('_SC')?m.slice(0,-3)+'.aac':m+'.aac'));
+    o.push(STW(mp3(m)));}
+  else if(a.includes('amperwave')){const c=a.split('audacy-')[1].replace(/-imc$/,'').toUpperCase();
+    o.push(STW(c+'.aac')); o.push(STW(c.replace(/AAC$/,'')+'.mp3'));}
+  else if(a.includes('streamguys')){o.push('https://kpbs.streamguys1.com/kpbs-mp3')}
+  else if(a.includes('revma')){o.push(a+'/stream.aac')}
+  return [...new Set(o)].filter(u=>u!==a);
+}
+for(const x of [...SD,...US0]) x.srcs=[x.a,...alts(x)];
 // shuffle the national list on every load
 const US=[...US0]; for(let i=US.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[US[i],US[j]]=[US[j],US[i]]}
 const ALL=[...SD,...US], find=id=>ALL.find(x=>x.id===id);
@@ -152,15 +183,22 @@ const audio = new Audio(); audio.preload='none';
 let playingId=null, status='idle'; // idle | loading | playing | error
 const ICO={play:'<path fill="currentColor" d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'};
 function stop(){audio.pause();audio.removeAttribute('src');audio.load();playingId=null;status='idle'}
-function start(s){
+let prefSrc=store0('sdr-src',{}), verdict=store0('sdr-verdict',{}), curIdx=0, auto=false;
+function store0(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save0(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function start(s,idx,manual){
   stop(); playingId=s.id; status='loading'; render();
-  audio.src=s.a; audio.play().catch(()=>{if(playingId===s.id){status='error';render()}});
+  curIdx=idx!==undefined?idx:Math.min(prefSrc[s.id]||0,s.srcs.length-1); auto=!manual;
+  audio.src=s.srcs[curIdx]; audio.play().catch(()=>{if(playingId===s.id){status='error';render()}});
   if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:`${fq(s)} ${s.b||'FM'} · ${s.c||'San Diego'}`});
     navigator.mediaSession.setActionHandler('pause',()=>{stop();render()});navigator.mediaSession.setActionHandler('stop',()=>{stop();render()})}catch(e){}}
 }
 audio.addEventListener('playing',()=>{if(playingId){status='playing';render()}});
 audio.addEventListener('waiting',()=>{if(playingId){status='loading';render()}});
-audio.addEventListener('error',()=>{if(playingId){status='error';render()}});
+audio.addEventListener('error',()=>{if(!playingId)return;
+  const s=find(playingId);
+  if(auto&&s.srcs&&curIdx+1<s.srcs.length){curIdx++;audio.src=s.srcs[curIdx];audio.play().catch(()=>{});return}
+  status='error';render()});
 
 const $ = id => document.getElementById(id);
 const store = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -212,6 +250,51 @@ $('play').addEventListener('click',()=>toggle(cur));
 $('fav').addEventListener('click',()=>{favs.has(cur)?favs.delete(cur):favs.add(cur);store.set('sdr-favs',[...favs]);render()});
 document.addEventListener('keydown',e=>{const i=ALL.findIndex(x=>x.id===cur);
   if(e.key==='ArrowRight')pick(ALL[(i+1)%ALL.length].id); if(e.key==='ArrowLeft')pick(ALL[(i-1+ALL.length)%ALL.length].id)});
+// ---- stream tester ----
+const SRCNAME=u=>u.includes('amperwave')?'Audacy':u.includes('streamtheworld')?(u.endsWith('.mp3')?'StreamTheWorld mp3':'StreamTheWorld'):u.includes('streamguys')?'StreamGuys':'iHeart';
+let res=store0('sdr-res',{}), stopReq=false;
+function testOne(url){return new Promise(r=>{
+  const a=new Audio();a.preload='none';a.muted=true;let t0=performance.now(),done=false,t=null,stalls=0,tp,tm;
+  const fin=o=>{if(done)return;done=true;clearTimeout(tp);clearTimeout(tm);try{a.pause();a.removeAttribute('src');a.load()}catch(e){}r(o)};
+  a.addEventListener('playing',()=>{if(t===null){t=(performance.now()-t0)/1000;tp=setTimeout(()=>fin({ok:stalls<2,t:+t.toFixed(1),stalls}),7000)}});
+  a.addEventListener('waiting',()=>{if(t!==null)stalls++});
+  a.addEventListener('error',()=>fin({ok:false,why:'error'}));
+  tm=setTimeout(()=>fin({ok:false,why:'no start'}),14000);
+  a.src=url;a.play().catch(()=>fin({ok:false,why:'blocked'}));
+})}
+function tview(){
+  $('tlist').innerHTML=ALL.map(x=>`<div class="tst"><b>${esc(x.n)} <span style="font-weight:400;color:var(--muted)">${fq(x)}</span></b>`+
+   x.srcs.map((u,i)=>{const r=(res[x.id]||{})[i],v=(verdict[x.id]||{})[i],use=(prefSrc[x.id]||0)===i;
+    const rt=!r?'not tested':r.ok?`works · starts in ${r.t}s${r.stalls?` · ${r.stalls} stall`:''}`:`failed (${r.why||'unstable'})`;
+    return `<div class="cd" data-id="${esc(x.id)}" data-i="${i}"><span class="r ${r?(r.ok?'ok':'no'):''}">${i+1}. ${esc(SRCNAME(u))} — ${rt}${use?' · IN USE':''}</span>
+     <button data-a="play">▶</button><button data-a="good" class="${v==='good'?'sel':''}">✓</button><button data-a="bad" class="${v==='bad'?'sel':''}">✗</button></div>`}).join('')+`</div>`).join('');
+}
+async function runAll(){
+  stopReq=false;$('runall').disabled=true;$('stoptest').disabled=false;stop();render();
+  const jobs=[];for(const x of ALL)x.srcs.forEach((u,i)=>jobs.push([x,u,i]));
+  let n=0;
+  for(const [x,u,i] of jobs){ if(stopReq)break; n++;
+    $('tprog').textContent=`Testing ${n} of ${jobs.length}: ${x.n}, source ${i+1}…`;
+    (res[x.id]=res[x.id]||{})[i]=await testOne(u); save0('sdr-res',res); tview();
+  }
+  $('tprog').textContent=stopReq?'Stopped.':'Done. Tap ▶ to listen to a source and mark ✓ or ✗.';
+  $('runall').disabled=false;$('stoptest').disabled=true;
+}
+$('tgl').addEventListener('click',()=>{$('test').classList.toggle('open');tview()});
+$('runall').addEventListener('click',runAll);
+$('stoptest').addEventListener('click',()=>{stopReq=true});
+$('tlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const d=b.closest('.cd'),x=find(d.dataset.id),i=+d.dataset.i,a=b.dataset.a;
+  if(a==='play'){cur=x.id;start(x,i,true);}
+  else{const v=verdict[x.id]=verdict[x.id]||{};v[i]=v[i]===a?undefined:a;save0('sdr-verdict',verdict);
+    if(a==='good'&&v[i]==='good'){prefSrc[x.id]=i;save0('sdr-src',prefSrc)}
+    else if(a==='good'&&prefSrc[x.id]===i){delete prefSrc[x.id];save0('sdr-src',prefSrc)}
+    if(a==='bad'&&prefSrc[x.id]===i){delete prefSrc[x.id];save0('sdr-src',prefSrc)}}
+  tview();});
+$('copyres').addEventListener('click',async()=>{
+  const t=ALL.map(x=>x.n+': '+x.srcs.map((u,i)=>{const r=(res[x.id]||{})[i],v=(verdict[x.id]||{})[i];
+    return `${i+1}=${SRCNAME(u)} ${r?(r.ok?'ok '+r.t+'s':'FAIL '+(r.why||'')):'untested'}${v?' '+v:''}`}).join(' | ')).join('\n');
+  try{await navigator.clipboard.writeText(t);$('tprog').textContent='Results copied. Paste them into the chat.'}catch(e){$('tprog').textContent='Could not copy. Select and copy the text below.';$('tlist').insertAdjacentHTML('afterbegin',`<textarea style="width:100%;height:160px">${esc(t)}</textarea>`)}});
 const ro=new ResizeObserver(render); ro.observe($('dial'));
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
